@@ -424,6 +424,17 @@
     draw();
   }
 
+  /* the four UV species: deck lines + theory + what our class saw. Growth = [C, 30, 60] */
+  const UVSP = [
+    {k:"bsub", n:"Bacillus subtilis", tag:"survived best", card:"<b>Endospores</b> protect their DNA, so UV can't make thymine dimers. <b>No light repair</b> (no photolyase), so Light ≈ Dark.", dark:[4, 4, 3], light:[4, 4, 3], ans:"same",
+     why:"<i>B. subtilis</i> barely cared about the UV. Spore DNA is wrapped in protective proteins (SASPs), so UV makes a different lesion that the spore repairs when it germinates, and the spore coat helps shield it. It has <b>no photolyase</b>, so the Light and Dark plates look the same."},
+    {k:"smar", n:"Serratia marcescens", tag:"strong light repair", card:"Has <b>photolyase</b>: still a lawn on the Light plate, only colonies on the Dark plate. Red pigment (made at room temperature) <b>may</b> add a little protection.", dark:[4, 2, 1], light:[4, 4, 3], ans:"light", col:"#e0504a",
+     why:"Light repair in action! Visible light activated <b>photolyase</b>, which split the thymine dimers, so the <b>Light plate is still a lawn</b> while the Dark plate has only colonies. Research on <i>Serratia</i> shows light repair roughly doubles its survival."},
+    {k:"mlut", n:"Micrococcus luteus", tag:"partial protection", card:"Some survived 30 sec, none at 60. <b>No light/dark difference</b> (no light repair shown). Its yellow pigment <b>may</b> give partial protection, and it has strong dark repair.", dark:[4, 2, 0], light:[4, 2, 0], ans:"same", col:"#f2d23c",
+     why:"Some cells survived 30 sec, none survived 60, and the plates match: <i>M. luteus</i> hasn't been shown to have light repair. It's known for strong <b>dark (excision) repair</b>, and its yellow pigment <b>might</b> give partial protection (not proven)."},
+    {k:"sepi", n:"Staphylococcus epidermidis", tag:"least survival", card:"<b>No spores, no strong pigment.</b> Almost all dead on both plates, so there were too few survivors to see a light/dark difference.", dark:[4, 1, 0], light:[4, 1, 0], ans:"same",
+     why:"Almost everything died on both plates. <b>When nearly all the cells die, you can't see a light/dark difference</b>, because there aren't enough survivors to compare. No spores and no strong pigment means the least protection."}];
+
   function renderUV(body){
     body.innerHTML = `
       <div class="parthead first">Main ideas</div>
@@ -444,7 +455,14 @@
       <div class="row" style="justify-content:center;gap:16px"><div class="panel tight" style="width:280px">${uvPlateSVG({lines:true}, {growth:[4, 1, 0], tag:"Dark plate"})}</div><div class="panel tight" style="width:280px">${uvPlateSVG({lines:true}, {growth:[4, 2, 1], tag:"Light plate"})}</div></div>
       <div id="uvRead" style="margin-top:10px"></div>
       <div class="sect">3. Compare the four species</div>
-      <div class="cards">${[["Bacillus subtilis", "Makes endospores, which are highly resistant. Expect more survival if the culture had sporulated."], ["Micrococcus luteus", "No endospores. Yellow pigment may help shield it from UV."], ["Serratia marcescens", "No endospores. Red pigment at room temperature may offer some protection."], ["Staphylococcus epidermidis", "No endospores and no strong pigment. Expect less survival."]].map(([n, d]) => `<div class="card"><h4><i>${n}</i></h4><p>${d}</p></div>`).join("")}</div>
+      ${ideas("", UVSP.map(sp => [`<i>${sp.n}</i>`, sp.card, sp.tag]), {shift:0})}
+      <div class="sect">4. Predict the plates</div>
+      <p class="labq" style="margin:0 0 6px">Pick a species and predict how its Light plate compares to its Dark plate. Then see the plates you'd expect, based on the theory and our class results.</p>
+      <div class="row" id="upOrg"></div>
+      <div id="upBody"></div>
+      <div class="sect">5. Rank the survivors</div>
+      <p class="labq" style="margin:0 0 6px">After 30 and 60 seconds of UV, which survived best? Tap them from <b>most</b> survival to <b>least</b>.</p>
+      <div id="upRank"></div>
       <p class="mini">Your second hypothesis asked which species survives best. Use your class data to answer it.</p>`;
     let st, i;
     const reset = () => { st = {swab:0, lines:false, lid:true, foil:null, on:false, dose:[0, 0, 0], done:false}; i = 0; draw("Let's set up the plate. Pick the right move.", ""); };
@@ -468,6 +486,27 @@
     reset();
     uvDamageWidget($("uvDmg"));
     uvRepairWidget($("uvRep"));
+    /* predict the plates */
+    let upk = "smar";
+    const upDraw = (picked) => {
+      const sp = UVSP.find(x => x.k === upk);
+      $("upOrg").innerHTML = UVSP.map(x => `<button class="chip ${x.k === upk ? "on" : ""}" data-up="${x.k}"><i>${x.n.replace(/^(\w)\w+ /, "$1. ")}</i></button>`).join("");
+      const opts = [["light", "The Light plate grows more"], ["same", "Light and Dark look about the same"], ["dark", "The Dark plate grows more"]];
+      let h = `<p class="qq" style="margin:8px 0 6px">Prediction for <i>${sp.n}</i>:</p><div class="ans">${opts.map(([v, t]) => `<button data-upa="${v}" class="${picked ? (v === sp.ans ? "right" : v === picked ? "wrong" : "") : ""}" ${picked ? "disabled" : ""}>${t}</button>`).join("")}</div>`;
+      if (picked){
+        h += `<div class="benchhint ${picked === sp.ans ? "good" : "warn"}">${picked === sp.ans ? "<b>Yes!</b> " : "<b>Not quite.</b> "}${sp.why}</div>`;
+        h += `<div class="row" style="justify-content:center;gap:16px"><div class="panel tight" style="width:260px">${uvPlateSVG({lines:true}, {growth:sp.dark, tag:"Dark plate", col:sp.col})}</div><div class="panel tight" style="width:260px">${uvPlateSVG({lines:true}, {growth:sp.light, tag:"Light plate", col:sp.col})}</div></div><p class="mini" style="text-align:center">Expected plates (C, 30 sec, 60 sec), based on the theory and our class results. Your class data may differ a little.</p>`;
+      }
+      $("upBody").innerHTML = h;
+    };
+    $("upOrg").onclick = e => { const b = e.target.closest("[data-up]"); if (b){ upk = b.dataset.up; upDraw(null); } };
+    $("upBody").onclick = e => { const b = e.target.closest("[data-upa]"); if (b && !b.disabled) upDraw(b.dataset.upa); };
+    upDraw(null);
+    orderGame($("upRank"), [
+      {id:"b", cue:"spores", text:"<i>Bacillus subtilis</i>", why:"Endospores: barely affected by UV."},
+      {id:"s", cue:"light repair", text:"<i>Serratia marcescens</i>", why:"Photolyase: still a lawn on the Light plate."},
+      {id:"m", cue:"partial protection", text:"<i>Micrococcus luteus</i>", why:"Some survived 30 sec, none at 60."},
+      {id:"e", cue:"no protection", text:"<i>Staphylococcus epidermidis</i>", why:"Almost all dead on both plates."}], "Tap the bacteria from most UV survival to least. Wrong turns are counted.");
     explore($("uvSpec"), spectrumSVG, EMINFO, "Tap any band, top or bottom. Shorter wavelengths carry more energy. Gamma rays and X rays are <b>ionizing</b>; UV and everything longer is <b>nonionizing</b>.");
     const dk = uvPlateSVG({lines:true}, {growth:[4, 1, 0], tag:"Dark plate"}), both = `<svg class="gsvg" viewBox="0 0 600 296">${dk.replace(/<svg[^>]*>|<\/svg>/g, "")}<g transform="translate(300 0)">${uvPlateSVG({lines:true}, {growth:[4, 2, 1], tag:"Light plate"}).replace(/<svg[^>]*>|<\/svg>/g, "")}</g></svg>`;
     pictureGame($("uvRead"), [
@@ -981,6 +1020,9 @@
         q("The Light plate grew more than the Dark plate. That's evidence of…", ["Light repair: photolyases split the dimers", "Dark repair", "Contamination", "UV penetrating the foil"], 0, "If they look the same, there's no clear light repair."),
         q("Where does the Light plate go?", ["The tray labeled \"Light,\" at room temperature", "The back room", "The 37°C incubator", "The fridge"], 0, "The Dark plate goes to the back room. Both stay at room temperature."),
         q("Which species is expected to survive UV least?", ["Staphylococcus epidermidis: no endospores and no strong pigment", "Bacillus subtilis", "Micrococcus luteus", "Serratia marcescens"], 0, "Spores (B. subtilis) and pigments (M. luteus, S. marcescens) may protect."),
+        q("Which species grew a lawn on the Light plate but only colonies on the Dark plate?", ["Serratia marcescens: it has photolyase (light repair)", "Bacillus subtilis", "Staphylococcus epidermidis", "Micrococcus luteus"], 0, "That's light repair in action."),
+        q("Why did B. subtilis barely care about UV, with Light and Dark the same?", ["Endospores protect its DNA, and it has no photolyase", "It has strong light repair", "Its red pigment blocks UV", "It wasn't exposed"], 0, "Spore DNA is wrapped in protective proteins; no photolyase means no light/dark difference."),
+        q("Almost all the S. epidermidis died on both plates. Why can't you see a light/dark difference?", ["Too few survivors to compare", "It has the strongest light repair", "The foil blocked the light", "Dark repair needs light"], 0, "When nearly everything dies, there's nothing left to show a difference."),
         q("Name one use of UV.", ["Disinfecting water", "Sterilizing the inside of a sealed bottle", "Killing bacteria through foil", "Pasteurizing milk"], 0, "Also: heat-labile solutions, operating rooms, food-processing areas.")]},
     dis:{tab:"24: Disinfectants", title:"Chemical Methods of Control: Disinfectants and Antiseptics", ex:"Exercise 24", render:renderDis,
       question:"How long does a disinfectant or antiseptic need to kill bacteria, and does it work equally on every organism?",
