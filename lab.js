@@ -106,9 +106,20 @@ window.MicroLab = (function(){
   /* ---------- main ideas: boxes side by side. cards = [[heading, text, tagline?]] ---------- */
   function ideas(title, cards, o){
     o = o || {};
-    return (title ? `<div class="sect">${title}</div>` : "") + (o.lead ? `<p class="lead">${o.lead}</p>` : "") +
-      `<div class="ideas">${cards.map(([h, p, tag], i) => `<div class="idea c${(i + (o.shift || 0)) % 6}"><h4>${h}</h4>${tag ? `<span class="tagline">${tag}</span>` : ""}<p>${p}</p></div>`).join("")}</div>`;
+    /* flip cards: the term on the front, tap to flip for the explanation */
+    return `<div class="ideasec"><div class="ideahead">${title ? `<div class="sect">${title}</div>` : "<span></span>"}<button class="flipall" type="button">↻ Flip all</button></div>` + (o.lead ? `<p class="lead">${o.lead}</p>` : "") +
+      `<div class="ideas">${cards.map(([h, p, tag], i) => { const c = `c${(i + (o.shift || 0)) % 6}`; return `<button type="button" class="flip" aria-pressed="false"><span class="flip-in"><span class="flip-f idea ${c}"><h4>${h}</h4>${tag ? `<span class="tagline">${tag}</span>` : ""}<span class="fliphint">tap to flip ↻</span></span><span class="flip-b idea ${c}"><span class="fliph">${h}</span><p>${p}</p></span></span></button>`; }).join("")}</div></div>`;
   }
+  /* one listener for every flip card on the page */
+  document.addEventListener("click", e => {
+    const all = e.target.closest(".flipall");
+    if (all){ const cards = all.closest(".ideasec").querySelectorAll(".flip"), on = ![...cards].every(c => c.classList.contains("on")); cards.forEach(c => { c.classList.toggle("on", on); c.setAttribute("aria-pressed", on); }); return; }
+    const f = e.target.closest(".flip"); if (!f) return;
+    f.classList.toggle("on"); f.setAttribute("aria-pressed", f.classList.contains("on"));
+  });
+  /* key ideas as side-by-side boxes (for the Understand pop-ups) */
+  const ideaBoxes = items => `<div class="ideas">${items.map((x, i) => `<div class="idea c${i % 6} static"><p>${x}</p></div>`).join("")}</div>`;
+
   /* ---------- tap-to-learn picture: any element with data-x="key" shows INFO[key] = [title, text] ---------- */
   function explore(host, svg, INFO, intro){
     host.innerHTML = `<div class="panel tight" style="max-width:none">${typeof svg === "function" ? svg(host.clientWidth < 560) : svg}</div><div class="benchhint xinfo" role="status">${intro}</div>`;
@@ -137,7 +148,7 @@ window.MicroLab = (function(){
       const t = TABS[tabKey];
       m.querySelector(".tcard").innerHTML = `<div class="thead"><div><div class="tkick">Understand the exercise</div><h2 id="tTitle">${t.title}</h2></div><button class="tclose" id="tClose" aria-label="Close">×</button></div>
         <div class="tasks"><span class="tlabel">The question it answers</span><p>${t.question}</p></div>
-        <div class="tsec"><h3>Key ideas</h3><ul>${t.how.map(x => `<li>${x}</li>`).join("")}</ul></div>
+        <div class="tsec"><h3>Key ideas</h3>${ideaBoxes(t.how)}</div>
         ${(t.more || []).map(([h, pic, ps]) => `<div class="tsec"><h3>${h}</h3>${pic && PICS[pic] ? `<div class="panel" style="margin-bottom:10px;max-width:none">${PICS[pic]()}</div>` : ""}${ps.map(x => `<p style="margin:0 0 8px;line-height:1.6">${x}</p>`).join("")}</div>`).join("")}
         <div class="tfoot"><button class="btn primary" id="tBack">Back to the bench</button></div>`;
       m.hidden = false; document.body.style.overflow = "hidden"; m.querySelector(".tcard").scrollTop = 0;

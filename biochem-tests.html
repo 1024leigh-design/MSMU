@@ -158,6 +158,11 @@
   .tdot.pos{background:var(--good)} .tdot.neg{background:var(--bad)}
   .ttips{margin:0;padding-left:20px;line-height:1.6;font-size:1rem}
   .ttips li{margin-bottom:6px}
+  .ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:6px 0}
+  .idea{border-radius:18px;padding:14px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(29,36,51,.06)}
+  .idea p{margin:0;font-size:.97rem;line-height:1.5;color:#2b3242}
+  .idea b{color:#1d2433}
+  .idea.c0{background:#ebe8fb} .idea.c1{background:#fff2cf} .idea.c2{background:#dcf2e6} .idea.c3{background:#fde4e8} .idea.c4{background:#dfeefb} .idea.c5{background:#f2e9fb}
 </style>
 </head>
 <body>
@@ -1451,7 +1456,7 @@
       <div class="tsec"><h3>Why it changes</h3><p>${th.why}</p>${th.extra ? `<p class="textra">💡 ${th.extra}</p>` : ""}</div>
       <div class="tsec"><h3>How to read it</h3>${readsBlock}${th.readNote ? `<p class="treadnote">📝 ${th.readNote}</p>` : ""}</div>
       <div class="tsec"><h3>Results for the organisms on this bench</h3>${orgTableHTML(t)}</div>
-      ${TIPS[t.key] ? `<div class="tsec"><h3>Watch out for</h3><ul class="ttips">${TIPS[t.key].map(x => `<li>${x}</li>`).join("")}</ul></div>` : ""}
+      ${TIPS[t.key] ? `<div class="tsec"><h3>Watch out for</h3><div class="ideas">${TIPS[t.key].map((x, i) => `<div class="idea c${(i + 1) % 6}"><p>${x}</p></div>`).join("")}</div></div>` : ""}
       <div class="tfoot"><button class="btn primary" id="tBack">Back to the bench</button></div>`;
   }
   function openTheory(){

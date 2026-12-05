@@ -152,3 +152,38 @@
 .idea.c4{background:#dfeefb} .idea.c4 h4{color:#1f4f86}
 .idea.c5{background:#f2e9fb} .idea.c5 h4{color:#5b3fb0}
 .lead{text-align:center;max-width:72ch;margin:0 auto 8px}
+
+/* flip cards */
+.ideahead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ideahead .sect{margin-bottom:8px}
+.flipall{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:700 .82rem var(--font);color:var(--muted);cursor:pointer;margin:12px 0 4px}
+.flip{perspective:1000px;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:inherit;text-align:center;display:block;width:100%}
+.flip-in{display:grid;transition:transform .55s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d;height:100%}
+.flip.on .flip-in{transform:rotateY(180deg)}
+.flip-f,.flip-b{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;min-height:150px;justify-content:center}
+.flip-b{transform:rotateY(180deg)}
+.flip-f h4{font-size:1.15rem}
+.fliphint{font-size:.78rem;color:var(--muted);font-weight:700;opacity:.8;margin-top:4px}
+.fliph{font-size:.8rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.7}
+.flip:focus-visible{outline:3px solid #f2b134;outline-offset:3px;border-radius:18px}
+.idea.static{justify-content:center;min-height:0}
+.tsec .ideas{margin-top:4px}
+@media (prefers-reduced-motion:reduce){.flip-in{transition:none}}
+
+/* UV animations */
+.a-tilt{animation:a-tilt .9s ease .25s both} @keyframes a-tilt{from{transform:rotate(0deg)}}
+.a-untilt3{animation:a-un3 .9s ease .7s both} @keyframes a-un3{from{transform:rotate(14deg)}}
+.a-untilt4{animation:a-un4 .9s ease .7s both} @keyframes a-un4{from{transform:rotate(-14deg)}}
+.a-fade{animation:a-fade .6s ease both} @keyframes a-fade{from{opacity:0}}
+.a-d2{animation-delay:.9s} .a-d3{animation-delay:1.4s}
+.a-float{animation:a-float 1.1s ease .3s both} @keyframes a-float{from{transform:translateY(46px)}}
+.a-drop{animation:a-drop .8s ease both} @keyframes a-drop{from{transform:translateY(-34px);opacity:0}}
+.a-leave{animation:a-leave .9s ease .2s both} @keyframes a-leave{to{transform:translateY(-34px);opacity:0}}
+.a-slide{animation:a-slide 1.3s ease both} @keyframes a-slide{from{transform:translateX(-60px);opacity:0}}
+.a-pop{transform-box:fill-box;transform-origin:center;animation:a-pop .45s ease both} @keyframes a-pop{from{transform:scale(.2);opacity:0}}
+.a-rain{animation:a-rain 1.1s ease-in infinite} @keyframes a-rain{0%{transform:translateY(-12px);opacity:0}40%{opacity:1}100%{transform:translateY(6px);opacity:0}}
+.a-flash{animation:a-flash .9s ease both} @keyframes a-flash{0%{opacity:0}30%{opacity:1}60%{opacity:.2}100%{opacity:1}}
+.a-ray{animation:a-ray 1.3s ease-in-out infinite} @keyframes a-ray{50%{opacity:.4}}
+.labtab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+#udIon.on{background:#fff3d6;border-color:#e5c56a;color:#8a5a00}
+@media (prefers-reduced-motion:reduce){.a-tilt,.a-untilt3,.a-untilt4,.a-fade,.a-float,.a-drop,.a-leave,.a-slide,.a-pop,.a-rain,.a-flash,.a-ray{animation:none}.a-leave{opacity:0}}
