@@ -206,25 +206,140 @@
     return `<svg class="gsvg" viewBox="0 0 600 ${H}" role="img" aria-label="${esc(COLS[col])} key, based on ${root.fig}">${s}</svg><p class="mini" style="margin:4px 0 0">${COLS[col]}: based on ${root.fig}</p>`;
   }
 
+  /* ================================================================= build-the-key activity */
+  const KLINK = {gram:["stains.html#gram", "Gram stain bench (Ex 7)"], cat:["identify.html#resp", "Catalase test (Ex 17)"], glu:["biochem-tests.html#of", "OF-dextrose bench (Ex 13)"], man:["biochem-tests.html#msa", "MSA bench (Ex 12)"], spore:["stains.html#spore", "Endospore stain bench (Ex 9)"], vp:["biochem-tests.html#vp", "V-P bench (Ex 14)"], oxi:["identify.html#resp", "Oxidase test (Ex 17)"], ofo:["biochem-tests.html#of", "OF-dextrose bench (Ex 13)"], lac:["biochem-tests.html#durham", "Durham tube bench (Ex 14)"], cit:["biochem-tests.html#citrate", "Citrate bench (Ex 14)"], h2s:["biochem-tests.html#h2s", "Peptone iron deep (Ex 16)"], mio:["biochem-tests.html#mio", "MIO, indole (Ex 16)"]};
+  const KDETECT = {
+    gram:"The cell wall. A thick peptidoglycan wall holds the crystal violet (purple, gram-positive). A thin wall with an outer membrane loses it and picks up safranin (pink, gram-negative). It also shows the shape and arrangement.",
+    cat:"The enzyme catalase, which breaks hydrogen peroxide into water and oxygen gas (the bubbles).",
+    glu:"Whether the organism makes acid from glucose. Acid turns the OF-dextrose tubes yellow.",
+    man:"Whether it ferments mannitol. The acid turns the phenol red in MSA yellow around the growth.",
+    spore:"Endospores: malachite green stains the spores green, and safranin stains the cells pink.",
+    vp:"Acetoin, made by the butanediol fermentation pathway. Barritt's reagents turn acetoin red.",
+    oxi:"Cytochrome c oxidase, the electron transport chain enzyme that passes electrons to O₂.",
+    ofo:"Whether it uses glucose oxidatively, with O₂: the open tube turns yellow but the oil-sealed tube doesn't.",
+    lac:"Whether it ferments lactose: acid turns the broth yellow, and gas collects as a bubble in the Durham tube.",
+    cit:"Whether it can use citrate as its only carbon source. Growth raises the pH and turns the slant blue."};
+  const GRAMTXT = {clusters:"purple cocci in clusters", tetrads:"purple cocci in tetrads", chains:"purple cocci in pairs and short chains", rods:"purple rods", bigrods:"large purple rods", gnr:"pink rods"};
+  const KPOOL = {root:["gram", "cat", "oxi", "spore"], gpc:["cat", "glu", "man", "oxi"], gpr:["spore", "vp", "cat", "cit"], gnr:["oxi", "ofo", "lac", "cit"]};
+  const tName = t => t === "gram" ? "Gram stain" : TINFO[t].n;
+  const leavesOf = nd => typeof nd === "string" ? [nd] : ["+", "-"].filter(k => nd[k] !== undefined).reduce((a, k) => a.concat(leavesOf(nd[k])), []);
+
+  function buildKey(host){
+    host.innerHTML = `<div id="bkOrgs"></div>
+      <div class="keybox" style="margin-top:8px"><div class="panel tight" style="max-width:460px;justify-self:center;width:100%" id="bkTree"></div>
+        <div><div class="benchhint" id="bkMsg" role="status"></div><div class="ans" id="bkAns"></div><div id="bkPic"></div><div id="bkInfo"></div></div></div>`;
+    let org = "saur", steps, node, phase;
+    const o = () => ORGS[org];
+    const reset = () => { steps = []; node = "gram"; phase = "choose"; draw(); };
+    const chips = () => {
+      $("bkOrgs").innerHTML = Object.keys(COLS).map(c => `<div class="row" style="margin:4px 0"><span class="lbl" style="min-width:150px">${COLS[c]}</span>${Object.keys(ORGS).filter(k => ORGS[k].col === c).map(k => `<button class="chip ${k === org ? "on" : ""}" data-bo="${k}"><i>${short(k)}</i></button>`).join("")}</div>`).join("");
+    };
+    const resOf = t => t === "gram" ? o().col : o().path[t] ? "+" : "-";
+    /* the tree: one level per test on the path; the branch not taken shows the bacteria it would have led to, faded */
+    function tree(){
+      const LV = 132, CX = 200, W = 170;
+      let s = "", y = 16;
+      const box = (yy, label, fill, stroke, tc, extra) => `<rect x="${CX - W / 2}" y="${yy}" width="${W}" height="42" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="2"${extra || ""}/>` + label.map((l, i) => T(CX, yy + (label.length > 1 ? 18 + i * 16 : 26), l, {fs:i ? 12.5 : l.length > 22 ? 12.5 : l.length > 17 ? 13.5 : 14.5, c:tc, w:i ? 400 : 700})).join("");
+      const ghost = (x, yy, title, names) => { const h = 22 + names.length * 15; return `<rect x="${x - 56}" y="${yy}" width="112" height="${h}" rx="9" fill="#f4f5f8" stroke="#c9ced8" stroke-dasharray="5 4"/>` + T(x, yy + 15, title, {fs:11.5, c:"#8b93a3"}) + names.map((n, i) => T(x, yy + 31 + i * 15, short(n), {fs:12, c:"#9aa1ad", w:400, it:true})).join(""); };
+      steps.forEach((st, i) => {
+        const yy = y + i * LV;
+        if (st.t === "gram"){
+          s += box(yy, ["Gram stain", COLS[st.res]], "#e7e9fb", "#3f4cc0", "#2c3796");
+          const others = Object.keys(COLS).filter(c => c !== st.res), xs = [58, 342];
+          others.forEach((c, j) => { s += `<line x1="${CX + (j ? 30 : -30)}" y1="${yy + 42}" x2="${xs[j]}" y2="${yy + 70}" stroke="#c9ced8" stroke-width="2"/>` + ghost(xs[j], yy + 70, c === "gpc" ? "G+ cocci" : c === "gpr" ? "G+ rods" : "G− rods", Object.keys(ORGS).filter(k => ORGS[k].col === c)); });
+          s += `<line x1="${CX}" y1="${yy + 42}" x2="${CX}" y2="${yy + LV}" stroke="#3f4cc0" stroke-width="3.5"/>` + T(CX + 8, yy + 86, st.res === "gpc" ? "G+ cocci" : st.res === "gpr" ? "G+ rods" : "G− rods", {a:"start", fs:12.5, c:"#3f4cc0"});
+        } else {
+          const pos = st.res === "+", nd = st.node, other = nd[pos ? "-" : "+"];
+          s += box(yy, [tName(st.t) + (pos ? "  +" : "  −")], pos ? "#dcf2e6" : "#fde4e8", pos ? "#1b7f4e" : "#b83a34", pos ? "#14593a" : "#8e2639");
+          if (other !== undefined){
+            const gx = pos ? 58 : 342;
+            s += `<line x1="${CX + (pos ? -30 : 30)}" y1="${yy + 42}" x2="${gx}" y2="${yy + 70}" stroke="#c9ced8" stroke-width="2"/>` + T((CX + gx) / 2 + (pos ? -6 : 6), yy + 60, pos ? "−" : "+", {fs:16, c:"#9aa1ad"}) + ghost(gx, yy + 70, "ruled out", leavesOf(other));
+          }
+          s += `<line x1="${CX}" y1="${yy + 42}" x2="${CX}" y2="${yy + LV}" stroke="#3f4cc0" stroke-width="3.5"/>` + T(CX + 10, yy + 90, pos ? "+" : "−", {a:"start", fs:18, c:"#3f4cc0"});
+        }
+      });
+      const yy = y + steps.length * LV;
+      if (phase === "done") s += box(yy, [o().n.split(" ")[0], o().n.split(" ")[1]], "#1b7f4e", "#1b7f4e", "#fff").replace(/font-style="italic"/g, "") ;
+      else if (phase === "choose") s += `<rect class="pulse" x="${CX - W / 2}" y="${yy}" width="${W}" height="42" rx="10" fill="#fff8e6" stroke="#e5c56a" stroke-width="2.5" stroke-dasharray="7 5"/>` + T(CX, yy + 27, "? next test", {fs:15, c:"#8a5a00"});
+      else s += box(yy, [tName(node === "gram" ? "gram" : node.t)], "#fff4d6", "#e5c56a", "#7a4b00");
+      const H = yy + 60;
+      return `<svg class="gsvg" viewBox="0 0 400 ${H}" role="img" aria-label="Dichotomous key built so far for ${esc(o().n)}">${s}</svg>`;
+    }
+    function draw(msg, kind){
+      $("bkTree").innerHTML = tree();
+      const t = node === "gram" ? "gram" : node.t;
+      if (phase === "choose"){
+        const pool = node === "gram" ? KPOOL.root : KPOOL[o().col];
+        $("bkMsg").className = "benchhint " + (kind || ""); $("bkMsg").innerHTML = msg || (steps.length ? "Which test comes next in the key? Click it." : `Your unknown is <i>${o().n}</i>. Build its key! Which test do you run <b>first</b>?`);
+        $("bkAns").innerHTML = shuffle(pool).map(k => `<button data-bt="${k}">${tName(k)}</button>`).join("");
+        $("bkPic").innerHTML = ""; $("bkInfo").innerHTML = "";
+      } else if (phase === "info"){
+        const r = resOf(t), link = KLINK[t];
+        $("bkMsg").className = "benchhint good"; $("bkMsg").innerHTML = `<b>${tName(t)}</b>: here's the result for <i>${short(org)}</i>.`;
+        $("bkAns").innerHTML = "";
+        $("bkPic").innerHTML = `<div class="panel tight" style="max-width:300px;margin:8px auto 0">${t === "gram" ? fieldSVG(o().gram) : TINFO[t].pic(r === "+")}</div>`;
+        const resTxt = t === "gram" ? `<b>${GRAMTXT[o().gram]}</b>, so it's in the <b>${COLS[r].toLowerCase()}</b> column. Go to ${KEYS[r].fig}.` : `<b>${r === "+" ? "Positive (+)" : "Negative (−)"}</b>. ${TINFO[t].read} Follow the <b>${r === "+" ? "+" : "−"}</b> branch.`;
+        const next = t === "gram" ? KEYS[r] : node[r];
+        $("bkInfo").innerHTML = `<div class="bubble pop"><div class="title">${tName(t)}${t !== "gram" ? ` <span class="mini">(${TINFO[t].how})</span>` : ""}</div>
+          <p class="text"><b>What it detects:</b> ${KDETECT[t]}</p><p class="text" style="margin-top:6px"><b>This result:</b> ${resTxt}</p>
+          <div class="bubble-foot"><a class="btn secondary sm" href="${link[0]}" target="_blank" rel="noopener">Open the ${link[1]} ↗</a><button class="btn primary sm" data-bnext="1">${typeof next === "string" ? "See the ID →" : "Next test →"}</button></div></div>`;
+      } else {
+        const lab = steps.filter(s => s.t !== "gram");
+        const conf = org === "pvul" ? `Confirm it: <i>P. vulgaris</i> is <b>H₂S +</b> and <b>indole +</b>. <a href="${KLINK.h2s[0]}" target="_blank" rel="noopener">${KLINK.h2s[1]} ↗</a> · <a href="${KLINK.mio[0]}" target="_blank" rel="noopener">${KLINK.mio[1]} ↗</a>`
+          : org === "mlut" ? "Its <b>yellow colonies</b> back this up." : org === "bmeg" ? "Its cells are <b>much larger</b> than <i>B. subtilis</i>." : "";
+        $("bkMsg").className = "benchhint good"; $("bkMsg").innerHTML = `<b>Identified: <i>${o().n}</i>!</b> Pick another bacterium above to build its key.`;
+        $("bkAns").innerHTML = ""; $("bkPic").innerHTML = "";
+        $("bkInfo").innerHTML = `<div class="bubble pop"><div class="title">Your flow chart for <i>${o().n}</i></div>
+          <ol class="pathlist">${steps.map(st => `<li>${tName(st.t)}: ${st.t === "gram" ? COLS[st.res].toLowerCase() : st.res === "+" ? "+" : "−"} <a class="mini" href="${KLINK[st.t][0]}" target="_blank" rel="noopener">(${KLINK[st.t][1]} ↗)</a></li>`).join("")}<li><b><i>${o().n}</i></b></li></ol>
+          ${conf ? `<p class="text" style="margin-top:6px">${conf}</p>` : ""}<p class="mini" style="margin:8px 0 0">${lab.length + 1} tests, counting the Gram stain. This is the kind of flow chart that goes in your report.</p></div>`;
+      }
+    }
+    host.onclick = e => {
+      const ob = e.target.closest("[data-bo]"); if (ob){ org = ob.dataset.bo; chips(); reset(); return; }
+      const b = e.target.closest("[data-bt]");
+      if (b && phase === "choose"){
+        const want = node === "gram" ? "gram" : node.t;
+        if (b.dataset.bt === want){ phase = "info"; draw(); return; }
+        b.classList.add("wrong"); b.disabled = true;
+        const fig = KEYS[o().col].fig;
+        $("bkMsg").className = "benchhint warn";
+        $("bkMsg").innerHTML = node === "gram" ? "Start with the <b>Gram stain</b>: it tells you which column of the key to use." : steps.length === 1 ? `In ${fig}, the first test for ${COLS[o().col].toLowerCase()} is a different one. Try again.` : `Not yet. In ${fig}, a different test comes after <b>${tName(steps[steps.length - 1].t)}</b>.`;
+        return;
+      }
+      if (e.target.closest("[data-bnext]") && phase === "info"){
+        const t = node === "gram" ? "gram" : node.t, r = resOf(t);
+        steps.push({t, res:r, node});
+        const next = t === "gram" ? KEYS[r] : node[r];
+        if (typeof next === "string"){ phase = "done"; draw(); }
+        else { node = next; phase = "choose"; draw(); }
+        $("bkTree").scrollIntoView({behavior:"smooth", block:"nearest"});
+      }
+    };
+    chips(); reset();
+  }
+
   function renderUnknown(body){
     body.innerHTML = `
       <div class="sect">Your unknown is one of these 11</div>
       <div class="cols3">${Object.keys(COLS).map(c => `<div class="card"><h4>${COLS[c]}</h4><ul>${Object.keys(ORGS).filter(k => ORGS[k].col === c).map(k => `<li><i>${ORGS[k].n}</i></li>`).join("")}</ul></div>`).join("")}</div>
       <p class="mini">Your Gram stain tells you which column. Then go to Figure H.2 (positive) or Figure H.1 (negative).</p>
-      <div class="sect">1. Identify a mystery unknown</div>
+      <div class="sect">1. Build the dichotomous key</div>
+      <p class="labq" style="margin:0 0 6px">Pick one of the 11 bacteria. Click the test that comes next, see the result, read the pop-up, and watch the key build. The faded boxes are the bacteria each test rules out. Each pop-up links to that test's bench (opens in a new tab).</p>
+      <div id="uBuild"></div>
+      <div class="sect">2. Identify a mystery unknown</div>
       <div class="row"><button class="btn primary" id="uNew">🎲 New mystery unknown</button><span class="mini" id="uCount"></span></div>
       <div class="keybox"><div class="panel tight" id="uPic" style="max-width:320px;justify-self:center;width:100%"></div><div><div class="benchhint" id="uMsg" role="status"></div><div class="ans" id="uAns" style="flex-direction:column;align-items:stretch"></div><div id="uDone"></div></div></div>
       <div class="panel" id="uKey" style="margin-top:12px"></div>
-      <div class="sect">2. Cheat sheet: what to set up</div>
+      <div class="sect">3. Cheat sheet: what to set up</div>
       <div class="cols3">
         <div class="card"><h4>Gram-positive cocci</h4><ul><li>Catalase: 3% hydrogen peroxide</li><li>Acid from glucose: OF-dextrose tubes</li><li>Acid from mannitol: MSA plate</li></ul></div>
         <div class="card"><h4>Gram-positive rods</h4><ul><li>V-P: MR-VP broth</li><li>Endospore stain to confirm <i>Bacillus</i></li></ul></div>
         <div class="card"><h4>Gram-negative rods</h4><ul><li>Oxidase: oxidase strip</li><li>Glucose oxidized: OF-dextrose tubes</li><li>Lactose: lactose broth + Durham tube</li><li>Citrate: Simmons citrate slant</li></ul></div>
         <div class="card"><h4>Gram-negative cocci</h4><ul><li>None of your 11 options</li><li>Redo your Gram stain</li></ul></div></div>
       <p class="mini">Everything is up front. Inoculate from your <b>working slant</b> (slant 2). Slant 1 is your stock: fridge, emergency only.</p>
-      <div class="sect">3. Fix your Gram stain</div>
+      <div class="sect">4. Fix your Gram stain</div>
       <p class="labq" style="margin:0 0 6px">The Gram stain is the one result your instructor checks. Put the redo in order.</p><div id="uGram"></div>
-      <div class="sect">4. Your Unknown Lab Report</div>
+      <div class="sect">5. Your Unknown Lab Report</div>
       <div class="tblwrap"><table class="tbl" style="min-width:0"><tr><th>Section</th><th>Points</th></tr>
         <tr><td>Title, UNKNOWN #, name, course and section, date submitted</td><td>4</td></tr>
         <tr><td>Ex 18 Purpose, Results table, and Conclusions (manual pp. 151 to 152). Write "not tested" for tests you skipped</td><td>10</td></tr>
@@ -281,6 +396,7 @@
     };
     $("uNew").onclick = pick;
     pick();
+    buildKey($("uBuild"));
     orderGame($("uGram"), [
       {id:"a", cue:"the slide", text:"Clean your slide first.", why:"Old slides had debris on them."},
       {id:"b", cue:"choosing cells", text:"Use an isolated colony, and use more bacteria than last time.", why:""},
