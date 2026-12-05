@@ -117,6 +117,11 @@
   .qfb.bad{background:var(--bad-soft);color:#7a2e28}
   .qscore{font-weight:700;color:var(--more)}
   @media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+  .ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:6px 0}
+  .idea{border-radius:18px;padding:14px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(29,36,51,.06)}
+  .idea p{margin:0;font-size:.97rem;line-height:1.5;color:#2b3242}
+  .idea b{color:#1d2433}
+  .idea.c0{background:#ebe8fb} .idea.c1{background:#fff2cf} .idea.c2{background:#dcf2e6} .idea.c3{background:#fde4e8} .idea.c4{background:#dfeefb} .idea.c5{background:#f2e9fb}
 </style>
 </head>
 <body>
@@ -1066,13 +1071,13 @@
     const t = TABS[tabKey], th = THEORY[tabKey];
     return `<div class="thead"><div><div class="tkick">Understand the stain</div><h2 id="tTitle">${t.title}</h2></div><button class="tclose" id="tClose" aria-label="Close">×</button></div>
       <div class="tasks"><span class="tlabel">The question it answers</span><p>${t.question}</p></div>
-      <div class="tsec"><h3>How it works</h3><ul>${t.how.map(x => `<li>${x}</li>`).join("")}</ul></div>
+      <div class="tsec"><h3>How it works</h3><div class="ideas">${t.how.map((x, i) => `<div class="idea c${i % 6}"><p>${x}</p></div>`).join("")}</div></div>
       ${th.graphics.map(([h, fn]) => `<div class="tsec"><h3>${h}</h3><div class="tflowwrap">${fn()}</div></div>`).join("")}
       <div class="tsec"><h3>Reagents, in order</h3><div class="tflowwrap" style="background:none;padding:0"><table class="ttbl"><tr><th>Reagent</th><th>Its job</th><th>Time</th></tr>
         ${th.reagents.map(([n, c, job, time]) => `<tr><td><b>${c ? `<span class="sw" style="background:${c}"></span>` : ""}${n}</b></td><td>${job}</td><td>${time}</td></tr>`).join("")}</table></div></div>
       <div class="tsec"><h3>What you should see at 1000x</h3><div class="tres">${th.results.map((r, k) => `<div>${miniField(r.sp, k * 50 + 7)}<b><i>${r.t.split(",")[0]}</i>${r.t.includes(",") ? "," + r.t.split(",")[1] : ""}</b><span>${r.s}</span></div>`).join("")}</div></div>
       ${th.extra ? `<div class="tsec"><h3>${th.extra[0]}</h3><div class="tflowwrap">${th.extra[1]()}</div></div>` : ""}
-      <div class="tsec"><h3>What can go wrong</h3><ul class="tmist">${th.mistakes.map(([a, b]) => `<li><b>${a}:</b> ${b}</li>`).join("")}</ul></div>
+      <div class="tsec"><h3>What can go wrong</h3><div class="ideas">${th.mistakes.map(([a, b], i) => `<div class="idea c${(i + 3) % 6}"><p><b>${a}</b></p><p>${b}</p></div>`).join("")}</div></div>
       ${t.note ? `<div class="tsec"><p class="labnote" style="margin:0">${t.note}</p></div>` : ""}
       <div class="tfoot"><button class="btn primary" id="tBack">Back to the bench</button></div>`;
   }

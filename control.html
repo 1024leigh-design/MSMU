@@ -277,7 +277,7 @@
     const left = x, right = x + 8 * DX;
     if (st.cut){ g += seg(y, left, cx(st.cut[0]) - 11) + seg(y, cx(st.cut[1]) + 11, right); }
     else if (st.dimer){ g += seg(y, left, cx(3) - 8) + `<path d="M${cx(3) - 8},${y} Q${cx(3) + 11},${y - 16} ${cx(4) + 8},${y}" fill="none" stroke="#6d7686" stroke-width="4" stroke-linecap="round"/>` + seg(y, cx(4) + 8, right); }
-    else if (st.breaks){ let last = left; st.breaks.forEach(bi => { const bx = cx(bi) + 11; g += seg(y, last, bx - 4) + `<path d="M${bx - 4},${y - 5} l3,5 l-3,5 M${bx + 4},${y - 5} l-3,5 l3,5" stroke="#b83a34" stroke-width="2" fill="none"/>`; last = bx + 4; }); g += seg(y, last, right); }
+    else if (st.breaks){ let last = left; st.breaks.forEach(bi => { const bx = cx(bi) + 11; g += seg(y, last, bx - 4) + `<path class="${st.anim ? "a-flash" : ""}" d="M${bx - 4},${y - 5} l3,5 l-3,5 M${bx + 4},${y - 5} l-3,5 l3,5" stroke="#b83a34" stroke-width="2" fill="none"/>` + (st.anim ? `<path class="a-flash" d="M${bx + 6},${y - 40} l-8,14 l8,0 l-8,16" stroke="#e0a020" stroke-width="2.5" fill="none"/>` : ""); last = bx + 4; }); g += seg(y, last, right); }
     else if (st.nick !== undefined){ const nx = cx(st.nick) + 11; g += seg(y, left, nx - 3) + seg(y, nx + 3, right) + `<circle cx="${nx}" cy="${y}" r="7" fill="none" stroke="#1f4f86" stroke-width="2" stroke-dasharray="3 2"/>`; }
     else g += seg(y, left, right);
     if (st.breaks2){ let last = left; st.breaks2.forEach(bi => { const bx = cx(bi) + 11; g += seg(y + 52, last, bx - 4) + `<path d="M${bx - 4},${y + 47} l3,5 l-3,5 M${bx + 4},${y + 47} l-3,5 l3,5" stroke="#b83a34" stroke-width="2" fill="none"/>`; last = bx + 4; }); g += seg(y + 52, last, right); }
@@ -290,15 +290,18 @@
       const nw = st.newb && i >= st.newb[0] && i <= st.newb[1];
       if (isD(i)){
         const rot = i === 3 ? 14 : -14;
-        g += `<g transform="rotate(${rot} ${bx} ${y})"><rect x="${bx - 8}" y="${y + 3}" width="16" height="18" rx="3" fill="${BASEC.T}"/>${T(bx, y + 16, "T", {fs:11, c:"#fff"})}</g>`;
+        g += `<g class="${st.anim ? "a-tilt" : ""}" style="transform-box:fill-box;transform-origin:50% 0;transform:rotate(${rot}deg)"><rect x="${bx - 8}" y="${y + 3}" width="16" height="18" rx="3" fill="${BASEC.T}"/>${T(bx, y + 16, "T", {fs:11, c:"#fff"})}</g>`;
+      } else if (st.untilt && (i === 3 || i === 4)){
+        g += `<line x1="${bx}" y1="${y + 21}" x2="${bx}" y2="${y + 30}" stroke="#9aa3b2" stroke-width="1.5" stroke-dasharray="2 2" class="a-fade a-d2"/><g class="a-untilt${i}" style="transform-box:fill-box;transform-origin:50% 0"><rect x="${bx - 8}" y="${y + 3}" width="16" height="18" rx="3" fill="${BASEC.T}"/>${T(bx, y + 16, "T", {fs:11, c:"#fff"})}</g>`;
       } else {
         g += `<line x1="${bx}" y1="${y + 21}" x2="${bx}" y2="${y + 30}" stroke="#9aa3b2" stroke-width="1.5" stroke-dasharray="2 2"/>`;
-        g += `<rect x="${bx - 8}" y="${y + 3}" width="16" height="18" rx="3" fill="${BASEC[TOP[i]]}"${nw ? ` stroke="#1b7f4e" stroke-width="3"` : ""}/>` + T(bx, y + 16, TOP[i], {fs:11, c:"#fff"});
+        const pop = nw && st.animFill ? ` class="a-pop" style="animation-delay:${f1(.5 + (i - st.newb[0]) * .35)}s"` : "";
+        g += `<g${pop}><rect x="${bx - 8}" y="${y + 3}" width="16" height="18" rx="3" fill="${BASEC[TOP[i]]}"${nw ? ` stroke="#1b7f4e" stroke-width="3"` : ""}/>` + T(bx, y + 16, TOP[i], {fs:11, c:"#fff"}) + `</g>`;
       }
     }
-    if (st.dimer) g += `<path d="M${cx(3) + 6},${y + 8} L${cx(4) - 6},${y + 8} M${cx(3) + 6},${y + 15} L${cx(4) - 6},${y + 15}" stroke="#1d2433" stroke-width="2.5"/>`;
-    if (st.excised){ const ex0 = cx(st.cut[0]) - 11, ey = y - 46; g += `<line x1="${ex0}" y1="${ey}" x2="${cx(st.cut[1]) + 11}" y2="${ey}" stroke="#6d7686" stroke-width="4" stroke-linecap="round"/>`; for (let i = st.cut[0]; i <= st.cut[1]; i++){ g += `<rect x="${cx(i) - 8}" y="${ey + 3}" width="16" height="16" rx="3" fill="${BASEC[TOP[i]]}" opacity=".9"/>`; } g += `<path d="M${cx(3) + 6},${ey + 9} L${cx(4) - 6},${ey + 9} M${cx(3) + 6},${ey + 14} L${cx(4) - 6},${ey + 14}" stroke="#1d2433" stroke-width="2"/>` + `<path d="M${cx(st.cut[0]) - 11},${y - 8} l0,-24 M${cx(st.cut[1]) + 11},${y - 8} l0,-24" stroke="#b83a34" stroke-width="1.5" stroke-dasharray="3 3"/>`; }
-    if (st.uv) for (let k = 0; k < 3; k++){ const ux = cx(3) - 14 + k * 20; g += `<path d="M${ux - 8},${y - 62} q5,6 0,12 q-5,6 0,12 q5,6 0,12 q-5,6 0,12" fill="none" stroke="#7a5cc8" stroke-width="2.5"/><path d="M${ux - 13},${y - 16} l5,9 l5,-9" fill="none" stroke="#7a5cc8" stroke-width="2.5"/>`; }
+    if (st.dimer) g += `<path class="${st.anim ? "a-fade a-d2" : ""}" d="M${cx(3) + 6},${y + 8} L${cx(4) - 6},${y + 8} M${cx(3) + 6},${y + 15} L${cx(4) - 6},${y + 15}" stroke="#1d2433" stroke-width="2.5"/>`;
+    if (st.excised){ const ex0 = cx(st.cut[0]) - 11, ey = y - 46; g += `<g class="${st.anim ? "a-float" : ""}"><line x1="${ex0}" y1="${ey}" x2="${cx(st.cut[1]) + 11}" y2="${ey}" stroke="#6d7686" stroke-width="4" stroke-linecap="round"/>`; for (let i = st.cut[0]; i <= st.cut[1]; i++){ g += `<rect x="${cx(i) - 8}" y="${ey + 3}" width="16" height="16" rx="3" fill="${BASEC[TOP[i]]}" opacity=".9"/>`; } g += `<path d="M${cx(3) + 6},${ey + 9} L${cx(4) - 6},${ey + 9} M${cx(3) + 6},${ey + 14} L${cx(4) - 6},${ey + 14}" stroke="#1d2433" stroke-width="2"/></g>` + `<path class="${st.anim ? "a-fade a-d3" : ""}" d="M${cx(st.cut[0]) - 11},${y - 8} l0,-24 M${cx(st.cut[1]) + 11},${y - 8} l0,-24" stroke="#b83a34" stroke-width="1.5" stroke-dasharray="3 3"/>`; }
+    if (st.uv) for (let k = 0; k < 3; k++){ const ux = cx(3) - 14 + k * 20; g += `<path class="${st.anim ? "a-rain" : ""}" style="animation-delay:${k * .2}s" d="M${ux - 8},${y - 62} q5,6 0,12 q-5,6 0,12 q5,6 0,12 q-5,6 0,12" fill="none" stroke="#7a5cc8" stroke-width="2.5"/><path class="${st.anim ? "a-rain" : ""}" style="animation-delay:${k * .2}s" d="M${ux - 13},${y - 16} l5,9 l5,-9" fill="none" stroke="#7a5cc8" stroke-width="2.5"/>`; }
     return g;
   }
   const arrowR = (x, y) => `<path d="M${x},${y} l34,0 m-8,-7 l8,7 l-8,7" stroke="#4b2a8a" stroke-width="2.5" fill="none"/>`;
@@ -364,12 +367,69 @@
     return `<svg class="gsvg" viewBox="0 0 760 452" role="img" aria-label="Light repair: photolyase splits the dimer. Dark repair: endonuclease, DNA polymerase, DNA ligase.">${v}</svg>`;
   }
 
+  /* ---------- interactive steppers (main page) ---------- */
+  const SCENE = (inner, h) => `<svg class="gsvg" viewBox="0 0 400 ${h || 250}" role="img" aria-label="DNA animation">${inner}</svg>`;
+  const BIG = (st, extra, y) => `<g transform="translate(24 ${y || 0}) scale(2)">${miniDNA(0, 66, st)}${extra || ""}</g>`;
+  const UVD = [
+    {n:"Healthy DNA", btn:"☀️ Shine UV", h:"Two thymines (T) sit side by side on one strand.", art:() => BIG({})},
+    {n:"UV hits", btn:"Next →", h:"UV (our lamp: 260 nm) is absorbed by the DNA right where the neighboring Ts are.", art:() => BIG({uv:true, anim:true})},
+    {n:"Thymine dimer", btn:"Next →", h:"The two Ts <b>bond to each other</b> (the black bars) instead of pairing with their As. The strand <b>kinks</b>. That's a thymine dimer.", art:() => BIG({dimer:true, anim:true})},
+    {n:"Copying stalls", btn:"↺ Start over", h:"When the cell copies its DNA, <b>DNA polymerase can't read past the dimer</b>. Result: a mutation in a critical gene, and <b>cell death unless the cell repairs it</b>.", art:() => BIG({dimer:true}, `<g class="a-slide"><rect x="2" y="70" width="58" height="30" rx="15" fill="#1b7f4e" opacity=".4" stroke="#1b7f4e" stroke-width="1.5"/></g>` + T(31, 62, "DNA polymerase", {fs:7.5, c:"#1b7f4e"}) + `<g class="a-fade a-d3"><rect x="62" y="42" width="34" height="14" rx="4" fill="#b83a34"/>${T(79, 52, "STOP", {fs:8, c:"#fff"})}</g>`)}];
+  const IOND = {n:"Ionizing radiation", h:"For comparison: <b>X rays and gamma rays</b> are ionizing. They make free radicals that <b>break the DNA strands</b> (the sugar-phosphate backbone). UV mainly makes dimers instead.", art:() => BIG({breaks:[1, 5], breaks2:[3], anim:true})};
+  function uvDamageWidget(host){
+    let i = 0, ion = false;
+    host.innerHTML = `<div class="row" id="udSteps" style="justify-content:center"></div><div class="panel tight" style="max-width:640px;margin:0 auto" id="udArt"></div><div class="benchhint" id="udMsg" role="status" style="max-width:640px;margin:8px auto 0;text-align:center"></div><div class="row" style="justify-content:center"><button class="btn secondary sm" id="udBack">← Back</button><button class="btn primary sm" id="udNext"></button><button class="btn secondary sm" id="udIon">⚡ Compare: ionizing radiation</button></div>`;
+    const draw = () => {
+      const S = ion ? IOND : UVD[i];
+      $("udArt").innerHTML = SCENE(S.art());
+      $("udMsg").innerHTML = `<b>${ion ? "Ionizing" : (i + 1) + ". " + S.n}:</b> ${S.h}`;
+      $("udSteps").innerHTML = UVD.map((d, k) => `<button class="chip ${!ion && k === i ? "on" : ""}" data-ud="${k}">${k + 1}. ${d.n}</button>`).join("");
+      $("udNext").textContent = ion ? "Back to UV" : S.btn; $("udBack").disabled = ion || i === 0;
+      $("udIon").classList.toggle("on", ion);
+    };
+    host.onclick = e => {
+      const c = e.target.closest("[data-ud]"); if (c){ ion = false; i = +c.dataset.ud; draw(); return; }
+      if (e.target.closest("#udNext")){ if (ion) ion = false; else i = (i + 1) % UVD.length; draw(); }
+      if (e.target.closest("#udBack") && i > 0){ i--; draw(); }
+      if (e.target.closest("#udIon")){ ion = !ion; draw(); }
+    };
+    draw();
+  }
+  const LIGHTR = [
+    {n:"Thymine dimer", h:"UV left a thymine dimer in the DNA.", art:() => BIG({dimer:true}, "", 10)},
+    {n:"Photolyase + light", h:"<b>Visible light</b> activates the enzyme <b>photolyase</b>, which binds right on the dimer.", art:() => BIG({dimer:true}, `<g class="a-drop"><rect x="52" y="52" width="76" height="40" rx="20" fill="#7a5cc8" opacity=".38" stroke="#7a5cc8" stroke-width="1.5"/>${T(90, 47, "photolyase", {fs:8, c:"#5b3fb0"})}</g>` + `<g class="a-ray">${sun(162, 20)}</g>`, 10)},
+    {n:"Dimer split", h:"Photolyase <b>splits the dimer</b>. The Ts pair with their As again, and the DNA is <b>restored to its undamaged state</b>. This is why the <b>Light plate</b> can grow more!", art:() => BIG({untilt:true}, `<g class="a-leave"><rect x="52" y="52" width="76" height="40" rx="20" fill="#7a5cc8" opacity=".38" stroke="#7a5cc8" stroke-width="1.5"/></g>` + `<g class="a-fade a-d3">${T(88, 140, "✓ restored", {fs:10, c:"#1b7f4e"})}</g>`, 10)}];
+  const DARKR = [
+    {n:"Thymine dimer", h:"UV left a thymine dimer. No light is needed for this repair.", art:() => BIG({dimer:true}, "", 10)},
+    {n:"Endonuclease cuts", h:"<b>Endonuclease</b> cuts out the damaged section, dimer and all.", art:() => BIG({cut:[2, 5], excised:true, anim:true}, `<g class="a-fade">${T(90, 10, "✂ endonuclease", {fs:8.5, c:"#b83a34"})}</g>`, 18)},
+    {n:"Polymerase fills in", h:"<b>DNA polymerase</b> replaces the missing nucleotides (green), using the other strand as the template.", art:() => BIG({newb:[2, 5], nick:5, animFill:true}, `<g class="a-slide"><rect x="40" y="58" width="96" height="34" rx="17" fill="#1b7f4e" opacity=".3" stroke="#1b7f4e" stroke-width="1.5"/></g>` + T(88, 52, "DNA polymerase", {fs:8, c:"#1b7f4e"}), 10)},
+    {n:"Ligase seals", h:"<b>DNA ligase</b> seals the sugar-phosphate backbone. <b>Repaired!</b>", art:() => BIG({newb:[2, 5]}, `<g class="a-pop"><rect x="114" y="58" width="30" height="34" rx="15" fill="#1f4f86" opacity=".3" stroke="#1f4f86" stroke-width="1.5"/></g>` + T(129, 52, "DNA ligase", {fs:8, c:"#1f4f86"}) + `<g class="a-fade a-d3">${T(88, 140, "✓ repaired", {fs:10, c:"#1b7f4e"})}</g>`, 10)}];
+  function uvRepairWidget(host){
+    let mode = "light", i = 0;
+    host.innerHTML = `<div class="row" style="justify-content:center"><button class="labtab" data-um="light">☀️ Light repair</button><button class="labtab" data-um="dark">🌙 Dark repair</button></div><div class="row" id="urSteps" style="justify-content:center"></div><div class="panel tight" style="max-width:640px;margin:0 auto" id="urArt"></div><div class="benchhint" id="urMsg" role="status" style="max-width:640px;margin:8px auto 0;text-align:center"></div><div class="row" style="justify-content:center"><button class="btn secondary sm" id="urBack">← Back</button><button class="btn primary sm" id="urNext"></button></div>`;
+    const draw = () => {
+      const L = mode === "light" ? LIGHTR : DARKR, S = L[i];
+      $("urArt").innerHTML = SCENE(S.art(), 300);
+      $("urMsg").innerHTML = `<b>${i + 1}. ${S.n}:</b> ${S.h}`;
+      $("urSteps").innerHTML = L.map((d, k) => `<button class="chip ${k === i ? "on" : ""}" data-ur="${k}">${k + 1}. ${d.n}</button>`).join("");
+      host.querySelectorAll("[data-um]").forEach(b => b.classList.toggle("on", b.dataset.um === mode));
+      $("urBack").disabled = i === 0; $("urNext").textContent = i === L.length - 1 ? (mode === "light" ? "Now try dark repair 🌙" : "Now try light repair ☀️") : "Next step →";
+    };
+    host.onclick = e => {
+      const m = e.target.closest("[data-um]"); if (m){ mode = m.dataset.um; i = 0; draw(); return; }
+      const c = e.target.closest("[data-ur]"); if (c){ i = +c.dataset.ur; draw(); return; }
+      if (e.target.closest("#urNext")){ const L = mode === "light" ? LIGHTR : DARKR; if (i < L.length - 1) i++; else { mode = mode === "light" ? "dark" : "light"; i = 0; } draw(); }
+      if (e.target.closest("#urBack") && i > 0){ i--; draw(); }
+    };
+    draw();
+  }
+
   function renderUV(body){
     body.innerHTML = `
       <div class="parthead first">Main ideas</div>
       <div class="sect">The electromagnetic spectrum: tap a band</div><div id="uvSpec"></div>
-      <div class="sect">How UV damages DNA</div><div class="panel tight" style="max-width:none" id="uvDmg"></div>
-      <div class="sect">How cells repair it</div><div class="panel tight" style="max-width:none" id="uvRep"></div>
+      <div class="sect">How UV damages DNA: click through it</div><div id="uvDmg"></div>
+      <div class="sect">How cells repair it: pick light or dark repair</div><div id="uvRep"></div>
       ${ideas("", [
         ["Ionizing radiation", "<b>Gamma rays and X rays.</b> High energy, short wavelength. Free radicals break DNA strands."],
         ["Nonionizing radiation", "<b>UV</b>, visible light, and longer wavelengths. Less energy. UV damages DNA by making thymine dimers."],
@@ -406,8 +466,8 @@
     };
     $("uvReset").onclick = reset;
     reset();
-    $("uvDmg").innerHTML = dnaDamageSVG($("uvDmg").clientWidth < 560);
-    $("uvRep").innerHTML = repairSVG($("uvRep").clientWidth < 560);
+    uvDamageWidget($("uvDmg"));
+    uvRepairWidget($("uvRep"));
     explore($("uvSpec"), spectrumSVG, EMINFO, "Tap any band, top or bottom. Shorter wavelengths carry more energy. Gamma rays and X rays are <b>ionizing</b>; UV and everything longer is <b>nonionizing</b>.");
     const dk = uvPlateSVG({lines:true}, {growth:[4, 1, 0], tag:"Dark plate"}), both = `<svg class="gsvg" viewBox="0 0 600 296">${dk.replace(/<svg[^>]*>|<\/svg>/g, "")}<g transform="translate(300 0)">${uvPlateSVG({lines:true}, {growth:[4, 2, 1], tag:"Light plate"}).replace(/<svg[^>]*>|<\/svg>/g, "")}</g></svg>`;
     pictureGame($("uvRead"), [
@@ -537,7 +597,14 @@
       <div class="sect">2. Practice: S, I, or R?</div>
       <p class="labq" style="margin:0 0 6px">Use the chart above. Compare the zone to the cutoffs for <b>that drug</b>: the same zone can be S for one drug and R for another.</p>
       <div class="pad"><p class="qq" id="kdQ" style="margin:0 0 8px"></p><div class="ans" id="kdA"></div><div class="benchhint" id="kdMsg" role="status"></div><div class="row"><button class="btn primary sm" id="kdNext">Next zone</button><span class="score" id="kdScore"></span></div></div>
-      <div class="sect">3. Your hypotheses</div><div id="kHyp"></div>`;
+      <div class="sect">3. Practice: read a whole plate with the chart</div>
+      <p class="labq" style="margin:0 0 6px">This plate has already been incubated and each zone measured. Use the chart below to call every drug <b>S</b>, <b>I</b>, or <b>R</b>, then check your answers.</p>
+      <div class="bench2"><div class="panel tight" id="kpPlate" style="max-width:380px;justify-self:center;width:100%"></div>
+        <div><div class="tblwrap"><table class="tbl" id="kpTbl" style="min-width:0"></table></div>
+        <div class="row"><button class="btn primary sm" id="kpCheck">Check my answers</button><button class="btn secondary sm" id="kpNew">🔀 New plate</button><span class="score" id="kpScore"></span></div>
+        <div class="benchhint" id="kpMsg" role="status">Pick S, I, or R for each drug.</div></div></div>
+      <div class="tblwrap" style="margin-top:10px"><div class="cap">The chart: zone diameter in mm</div><table class="tbl" style="min-width:0"><tr><th>Drug (code)</th><th>Resistant</th><th>Intermediate</th><th>Susceptible</th></tr>${DRUGS.map(([c, n]) => `<tr><td>${n} (${c})</td><td>≤ ${CUT[c][0]}</td><td>${CUT[c][1] - CUT[c][0] === 1 ? "none" : `${CUT[c][0] + 1} to ${CUT[c][1] - 1}`}</td><td>≥ ${CUT[c][1]}</td></tr>`).join("")}</table></div>
+      <div class="sect">4. Your hypotheses</div><div id="kHyp"></div>`;
     const PX = 3.3, CX = 160, CY = 170, R = 45;          /* plate is 90 mm across; 1 mm = 3.3 px */
     let org = "ecoli", ph, swabs, disks, sel, rec;
     const svgEl = () => $("kStage").querySelector("svg");
@@ -688,6 +755,41 @@
       $("kdScore").textContent = `Right on the first try: ${dRight} of ${dTried}`;
     };
     $("kdNext").onclick = drill;
+    /* whole-plate practice: random zones near each drug's cutoffs */
+    let kp = null, kpN = 0;
+    const kpNew = () => {
+      kpN++;
+      kp = DRUGS.map(([c, n]) => { const [r, sMin] = CUT[c], pool = [6, r - 2, r, r + 1, sMin - 1, sMin, sMin + 3, sMin + 7].filter(z => z >= 6).map(z => Math.min(z, 30)); return {c, n, z:pool[Math.floor(Math.random() * pool.length)], pick:null}; });
+      const PXK = 2.6, cx = 150, cy = 150;
+      let g = plateSVG(cx, cy, 45 * PXK, "#e2cf93", "", {noshine:true});
+      g += Array.from({length:140}, (_, i) => { const a = rnd(i + kpN * 7) * 6.283, d = Math.sqrt(rnd(i + 300 + kpN)) * 44 * PXK; return `<circle cx="${f1(cx + Math.cos(a) * d)}" cy="${f1(cy + Math.sin(a) * d)}" r="1.2" fill="#cdb672"/>`; }).join("");
+      kp.forEach((d, i) => {
+        const an = -Math.PI / 2 + i * Math.PI / 3, x = cx + Math.cos(an) * 28 * PXK, y = cy + Math.sin(an) * 28 * PXK;
+        if (d.z > 6) g += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(d.z / 2 * PXK)}" fill="#f4ebcc"/>`;
+        g += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${3 * PXK + 1}" fill="#fff" stroke="#8b93a3"/>` + T(x, y + 4, d.c, {fs:10.5});
+        g += `<rect x="${f1(x - 22)}" y="${f1(y + 11)}" width="44" height="15" rx="7" fill="#1d2433" opacity=".78"/>` + T(x, y + 22, d.z + " mm", {fs:10, c:"#fff"});
+      });
+      $("kpPlate").innerHTML = `<svg class="gsvg" viewBox="0 0 300 300" role="img" aria-label="Practice plate with measured zones">${g}</svg><p class="mini" style="text-align:center;margin:4px 0 0">Practice plate #${kpN}. Zone diameters (mm) are labeled under each disk.</p>`;
+      kpTable(false);
+      $("kpMsg").className = "benchhint"; $("kpMsg").textContent = "Pick S, I, or R for each drug."; $("kpScore").textContent = "";
+    };
+    const kpTable = checked => {
+      $("kpTbl").innerHTML = `<tr><th>Drug</th><th>Zone</th><th>S / I / R</th>${checked ? "<th></th>" : ""}</tr>` + kp.map((d, i) => {
+        const right = sir(d.c, d.z), ok = d.pick === right;
+        return `<tr><td>${d.n} (${d.c})</td><td>${d.z} mm</td><td><div class="row" style="margin:0;gap:4px">${["S", "I", "R"].map(v => `<button class="chip ${d.pick === v ? "on" : ""}" style="padding:4px 10px" data-kp="${i}:${v}" ${checked ? "disabled" : ""}>${v}</button>`).join("")}</div></td>${checked ? `<td style="font-weight:700;color:${ok ? "#1b7f4e" : "#b83a34"}">${ok ? "✓" : `✗ ${right}`}</td>` : ""}</tr>`;
+      }).join("");
+    };
+    $("kpTbl").onclick = e => { const b = e.target.closest("[data-kp]"); if (!b) return; const [i, v] = b.dataset.kp.split(":"); kp[+i].pick = v; kpTable(false); };
+    $("kpCheck").onclick = () => {
+      if (kp.some(d => !d.pick)){ $("kpMsg").className = "benchhint warn"; $("kpMsg").textContent = "Pick S, I, or R for every drug first."; return; }
+      kpTable(true);
+      const wrong = kp.filter(d => d.pick !== sir(d.c, d.z)), n = kp.length - wrong.length;
+      $("kpScore").textContent = `${n} of ${kp.length} right`;
+      $("kpMsg").className = "benchhint " + (wrong.length ? "warn" : "good");
+      $("kpMsg").innerHTML = wrong.length ? wrong.map(d => `<b>${d.n}</b>: ${d.z} mm vs. ${cutTxt(d.c)}, so it's <b>${sir(d.c, d.z)}</b>.`).join("<br>") + "<br>Tap <b>New plate</b> to try another." : "<b>All right!</b> Tap <b>New plate</b> for another one.";
+    };
+    $("kpNew").onclick = kpNew;
+    kpNew();
     chips(); bindDrag(); reset(); hyp(); drill();
   }
 
@@ -724,12 +826,18 @@
         ["Rinse only", "Barely takes anything off. Water running over your hands without scrubbing leaves most bacteria in place.", "small drop"],
         ["Scrub + rinse", "Takes off more. Friction loosens bacteria (degerming), and soap lifts the oils and debris that hold them.", "bigger drop"],
         ["Scrub + rinse + dry", "Drying takes off <b>a lot</b>. The towel wipes away bacteria the scrubbing loosened.", "biggest drop"],
-        ["Sanitizer gel", "Usually <b>not as effective</b> as scrubbing and drying. It doesn't remove anything; it has to kill microbes where they sit.", "less effective"],
+        ["Sanitizer gel", "Usually <b>not as effective</b> as scrubbing and drying. Alcohol has to kill microbes where they sit, and it evaporates fast, so the <b>contact time</b> is short.", "less effective"],
         ["Soap vs. water", "Both plates were scrubbed the same way. The extra drop on the soap plate shows what soap adds beyond degerming.", "compare the plates"]], {shift:2})}
       ${ideas("Why handwashing matters", [
         ["Semmelweis, 1846", "Handwashing cut deaths from puerperal fever from <b>12% to 1.2%</b>."],
         ["The CDC", "Handwashing is the <b>single most important way</b> to prevent infection."],
         ["Clinical scrub", "<b>3 to 5 minutes</b> with antimicrobial soap removes transient microbiota, but not all resident microbiota."]], {shift:4})}
+      ${ideas("Why the sanitizer gel lost to scrubbing", [
+        ["Kills, doesn't remove", "Alcohol (usually 60 to 95%) denatures proteins and dissolves membranes. It doesn't wash anything off your hands."],
+        ["Short contact time", "Alcohol only works while your hands are wet, and it <b>evaporates fast</b>. Too little gel, or wiping it off early, means it doesn't stay on long enough to kill everything."],
+        ["Not 100% effective", "Alcohol doesn't kill everything: bacterial <b>endospores</b> and some viruses (like norovirus) resist it."],
+        ["Dirt protects microbes", "Oils, dirt, and other organic material shield microbes from the alcohol. Sanitizer works poorly on visibly dirty or greasy hands."],
+        ["Degerming wins", "Scrubbing, rinsing, and drying <b>physically remove</b> microbes along with the oils and dirt that hold them. That's why scrub + dry beat the gel."]], {shift:1})}
       <div class="parthead">Try the experiment <small>Exercise 26</small></div>
       <div class="sect">1. Count your plates</div>
       <p class="labq" style="margin:0 0 6px"><b>Soap plate:</b> control, then each step scrubbing with soap and water. <b>Water plate:</b> the same steps scrubbing with water only. It has no control of its own; it shares the soap plate's. Tap a section to zoom in, then tap each colony to mark it, the way you'd dot the bottom of the plate with a marker. These are practice plates.</p>
@@ -746,17 +854,18 @@
       let s = `<line x1="50" y1="210" x2="650" y2="210" stroke="#8b93a3"/><line x1="50" y1="30" x2="50" y2="210" stroke="#8b93a3"/>`;
       [0, 10, 20, 30].forEach(v => { s += T(42, Y(v) + 4, v, {a:"end", fs:11, w:400}) + `<line x1="50" y1="${Y(v)}" x2="650" y2="${Y(v)}" stroke="#eef1f5"/>`; });
       ["Control", "Rinse only", "Scrub + rinse", "Scrub + rinse", "Sanitizer"].forEach((l, i) => { s += T(X(i), 228, l, {fs:11.5, w:400}); });
+      s += `<line x1="${(X(3) + X(4)) / 2}" y1="40" x2="${(X(3) + X(4)) / 2}" y2="210" stroke="#b9c0cc" stroke-width="1.5" stroke-dasharray="5 5"/>` + T(X(4), 50, "separate test", {fs:11, w:400, c:"#5a6376"});
       s += T(X(3), 243, "+ dry", {fs:11.5, w:400}) + T(X(1), 243, "(no scrub)", {fs:11.5, w:400}) + T(X(2), 243, "(no dry)", {fs:11.5, w:400}) + T(X(4), 243, "gel", {fs:11.5, w:400});
       const series = [["s", "#1b7f4e", got.s.map((v, i) => [i, v])], ["w", "#3f7bd1", got.w.map((v, i) => [i + 1, v])]];
       if (got.s[0] !== null && got.w[0] !== null) s += `<line x1="${X(0)}" y1="${Y(got.s[0])}" x2="${X(1)}" y2="${Y(got.w[0])}" stroke="#3f7bd1" stroke-width="2.5" stroke-dasharray="6 5"/>`;
       series.forEach(([k, c, pts]) => {
         const P = pts.map(([i, v]) => v === null ? null : [X(i), Y(v), v]);
-        for (let i = 1; i < P.length; i++) if (P[i] && P[i - 1]) s += `<line x1="${P[i - 1][0]}" y1="${P[i - 1][1]}" x2="${P[i][0]}" y2="${P[i][1]}" stroke="${c}" stroke-width="3"/>`;
+        for (let i = 1; i < P.length; i++) if (P[i] && P[i - 1] && pts[i][0] !== 4) s += `<line x1="${P[i - 1][0]}" y1="${P[i - 1][1]}" x2="${P[i][0]}" y2="${P[i][1]}" stroke="${c}" stroke-width="3"/>`;
         P.forEach(p => { if (p) s += `<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="${c}"/>` + T(p[0] + (k === "w" ? 14 : -14), p[1] - 8, p[2], {fs:11.5, c}); });
       });
       s += `<rect x="430" y="18" width="12" height="12" fill="#1b7f4e"/>` + T(448, 28, "Soap plate", {a:"start", fs:12}) + `<rect x="530" y="18" width="12" height="12" fill="#3f7bd1"/>` + T(548, 28, "Water plate", {a:"start", fs:12});
       s += T(16, 120, "Colonies", {fs:11, w:400}).replace("<text", `<text transform="rotate(-90 16 120)"`);
-      $("hsGraph").innerHTML = `<svg class="gsvg" viewBox="0 0 660 252" role="img" aria-label="Colony counts for each step, soap plate vs water plate">${s}</svg><p class="mini" style="margin:2px 0 6px">The dashed line: the water plate shares the soap plate's control.</p><div class="row"><button class="btn hint sm" id="hsFill">💡 Count the rest for me</button></div>`;
+      $("hsGraph").innerHTML = `<svg class="gsvg" viewBox="0 0 660 252" role="img" aria-label="Colony counts for each step, soap plate vs water plate">${s}</svg><p class="mini" style="margin:2px 0 6px">The dashed line from Control: the water plate shares the soap plate's control. The sanitizer gel is a separate test, so it isn't connected to the washing steps.</p><div class="row"><button class="btn hint sm" id="hsFill">💡 Count the rest for me</button></div>`;
       $("hsFill").onclick = () => { WATER.forEach((v, i) => got.w[i] = v); SOAP.forEach((v, i) => got.s[i] = v); graph(); ask(); };
       if (got.w.every(v => v !== null) && got.s.every(v => v !== null)) ask();
     };
@@ -928,8 +1037,10 @@
         "<b>Semmelweis, 1846:</b> handwashing cut puerperal fever deaths from 12% to 1.2%. The <b>CDC</b>: handwashing is the single most important way to prevent infection.",
         "A clinical scrub of <b>3 to 5 minutes</b> with antimicrobial soap removes transient microbiota, but <b>not all resident</b> microbiota. Skin is never sterile, which is why surgeons also wear gloves.",
         "<b>Rinse only:</b> barely takes anything off. <b>Scrub + rinse:</b> takes off more, because friction loosens bacteria (degerming). <b>Scrub + rinse + dry:</b> drying takes off a lot. <b>Sanitizer gel:</b> usually not as effective as scrubbing and drying.",
-        "<b>Soap vs. water:</b> both plates are scrubbed the same way, so comparing them shows what soap adds beyond degerming: it lifts the oils and debris that hold bacteria. <b>Never zero?</b> Expected! Resident microbiota live deeper in skin layers and hair follicles."],
-      more:[["Reading your plates", null, ["<b>Soap plate, 5 sections:</b> control (unwashed), rinse only, scrub with soap + rinse, scrub with soap + rinse + dry, sanitizer gel. <b>Water plate, 4 sections:</b> the same steps, scrubbing with water only. It shares the soap plate's control.", "Count colonies in each section (or estimate if crowded), note different colony types (color, size, shape), and compare the two plates step by step.", "In your notebook: record colony counts for every section of both plates, then answer the Exercise 26 Conclusions and Questions from your lab manual."]]],
+        "<b>Soap vs. water:</b> both plates are scrubbed the same way, so comparing them shows what soap adds beyond degerming: it lifts the oils and debris that hold bacteria. <b>Never zero?</b> Expected! Resident microbiota live deeper in skin layers and hair follicles.",
+        "<b>Why the gel is less effective:</b> alcohol-based sanitizer (usually 60 to 95% alcohol) kills microbes by denaturing proteins and dissolving membranes, but it doesn't remove them. It works only while hands are wet and evaporates quickly, so the contact time is short. It doesn't kill everything (endospores and some viruses resist it), and dirt and oils protect microbes. Degerming physically removes microbes, which is why scrubbing and drying worked better."],
+      more:[["Sanitizer tips", null, ["Use enough gel to cover all surfaces of your hands, and rub until your hands are dry (about 20 seconds) instead of wiping it off. That gives the alcohol its full contact time.", "Fun fact: 70% alcohol works better than 100%. The water helps denature proteins, and it slows evaporation, so the alcohol stays on longer."]],
+        ["Reading your plates", null, ["<b>Soap plate, 5 sections:</b> control (unwashed), rinse only, scrub with soap + rinse, scrub with soap + rinse + dry, sanitizer gel. <b>Water plate, 4 sections:</b> the same steps, scrubbing with water only. It shares the soap plate's control.", "Count colonies in each section (or estimate if crowded), note different colony types (color, size, shape), and compare the two plates step by step.", "In your notebook: record colony counts for every section of both plates, then answer the Exercise 26 Conclusions and Questions from your lab manual."]]],
       quiz:[
         q("What are transient microbiota?", ["Microbes picked up from contact with the environment", "Permanent residents of the skin", "Bacteria inside hair follicles only", "Endospores"], 0, "Resident microbiota are the permanent skin microbiome."),
         q("What did Semmelweis show in 1846?", ["Handwashing cut puerperal fever deaths from 12% to 1.2%", "Penicillin kills staph", "UV kills bacteria", "Soap sterilizes skin"], 0, "One of the first proofs that hand hygiene saves lives."),
@@ -939,6 +1050,8 @@
         q("Rinse only (no scrubbing) compared to the control…", ["Barely any change", "A huge drop", "Zero colonies", "More colonies than the control"], 0, "Rinsing without friction leaves most bacteria in place."),
         q("Which step took off a LOT of bacteria?", ["Drying after scrubbing and rinsing", "Rinsing only", "The control", "Nothing did"], 0, "The towel wipes away bacteria the scrubbing loosened."),
         q("How did the sanitizer gel usually compare to scrubbing + rinsing + drying?", ["Not as effective", "More effective: it sterilizes", "Exactly the same", "It added bacteria"], 0, "A gel doesn't remove anything; it has to kill microbes where they sit."),
+        q("Why is alcohol sanitizer often less effective than scrubbing?", ["Alcohol evaporates fast, so the contact time is short, and it doesn't physically remove microbes", "Alcohol feeds bacteria", "Sanitizer has no alcohol in it", "Scrubbing sterilizes the hands"], 0, "Degerming physically removes microbes; alcohol only works while hands stay wet."),
+        q("Which is NOT reliably killed by alcohol sanitizer?", ["Bacterial endospores", "Most vegetative bacteria", "Transient bacteria on clean hands", "E. coli"], 0, "Endospores (and some viruses, like norovirus) resist alcohol."),
         q("Why do counts never reach zero?", ["Resident microbiota live deeper in skin layers and hair follicles", "The plates were contaminated", "Water adds bacteria", "You need 30 minutes of scrubbing"], 0, "Skin is never sterile."),
         q("Why does the water plate have only 4 sections?", ["It has no control: it shares the soap plate's control", "One step was skipped by mistake", "Water doesn't need a sanitizer section", "It's half the size"], 0, "Soap plate: 5 sections, water plate: 4."),
         q("Why do surgeons wear gloves even after scrubbing?", ["Skin is never sterile", "Gloves are warmer", "Scrubbing adds bacteria", "Gloves replace scrubbing"], 0, "Resident microbiota survive the scrub."),
